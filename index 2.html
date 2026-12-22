@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="復習カード">
+<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#191817" media="(prefers-color-scheme:dark)">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>復習カード</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f3ee;--card:#fff;--ink:#231f1d;--sub:#6a635c;--ac:#8c2f39;--fill:#8c2f39;--soft:#dfa3a9;--tint:#f5e6e7;--line:#e0d9cf}
+@media(prefers-color-scheme:dark){:root{--bg:#191817;--card:#252321;--ink:#f0ece7;--sub:#aba49b;--ac:#e58d96;--fill:#a13b47;--soft:#6d3239;--tint:#3a2528;--line:#3d3936}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent;padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 96px)}
+main{max-width:560px;margin:auto}
+h1{font-size:24px;line-height:1.4;margin:0 0 14px}
+h2{font-size:16px;margin:28px 0 10px}
+p{margin:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px}
+button{font:inherit;font-weight:600;min-height:48px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+button:active{opacity:.7}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.pri{background:var(--fill);border-color:var(--fill);color:#fff}
+.wide{display:block;width:100%;margin-top:10px}
+.link{border:0;background:none;color:var(--ac);padding:8px 0}
+.note .link{min-height:44px;margin-bottom:-10px}
+label{display:block;font-size:14px;font-weight:600;margin-top:14px}
+label:first-child{margin-top:0}
+label em{font-style:normal;font-weight:400;color:var(--sub)}
+input,textarea,select{font:inherit;font-weight:400;display:block;width:100%;min-height:46px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:5px}
+textarea{min-height:88px;resize:vertical}
+input[type=checkbox]{display:inline-block;width:22px;height:22px;min-height:0;margin:0 8px 0 0;vertical-align:-5px;accent-color:var(--fill)}
+.sub{color:var(--sub);font-size:14px}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+/* ホーム：アイコンと同じ「重なったカード」 */
+.deck{position:relative;margin:4px 14px 26px 0}
+.deck::before{content:"";position:absolute;inset:-10px -14px 14px 22px;background:var(--soft);border-radius:20px}
+.deck>div{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.big{font-size:60px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.big span{font-size:20px;margin-left:4px}
+.top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:26px}
+.top b{font-size:22px;font-variant-numeric:tabular-nums}
+.subj{display:block;width:100%;text-align:left;margin-bottom:8px;font-weight:400;padding:12px 16px}
+.subj>span{display:flex;justify-content:space-between;align-items:baseline}
+.bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line);margin-top:8px}
+.subj .bar{align-items:stretch;justify-content:flex-start}
+.bar i{background:var(--fill)}
+.bar i+i{background:var(--soft)}
+.note{background:var(--tint);border-radius:14px;padding:14px 16px;margin-bottom:22px;font-size:14px}
+/* 学習中 */
+body.study{padding-bottom:calc(env(safe-area-inset-bottom) + 130px)}
+body.study nav{display:none}
+.head{display:flex;align-items:center;gap:12px;margin:-6px 0 14px}
+.head .bar{flex:1;margin:0}
+.head button{border:0;background:none;padding:0 6px;color:var(--sub);min-width:48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;min-height:44vh}
+.q{font-size:21px;font-weight:600;line-height:1.65;margin-top:8px}
+.a{border-top:1px solid var(--line);margin-top:20px;padding-top:18px;font-size:19px;line-height:1.75}
+.why{background:var(--tint);border-radius:12px;padding:12px 14px;margin-top:16px;font-size:15px}
+.ph{display:block;width:100%;border:0;background:none;padding:0;margin-top:14px;min-height:0}
+.ph img,#pv img{display:block;max-width:100%;border-radius:10px}
+.act{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 18px calc(env(safe-area-inset-bottom) + 12px)}
+.act>div{max-width:560px;margin:auto;display:flex;gap:8px}
+.act button{flex:1;min-height:64px;padding:8px 4px;line-height:1.35}
+.act small{display:block;font-weight:400;font-size:12px;opacity:.85}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--sub);padding:8px 0 6px;font-size:12px;line-height:1.4}
+nav svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--ac)}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;min-height:42px;padding:6px;border-radius:9px}
+.seg button.on{background:var(--card)}
+.two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
+.item{display:block;width:100%;text-align:left;font-weight:400;padding:13px 16px;margin-top:8px;border-radius:14px}
+.item .sub{display:flex;justify-content:space-between}
+ol{padding-left:1.4em;margin:0 0 8px}
+.prev{border-top:1px solid var(--line);padding:9px 0;font-size:14px}
+.ng{color:var(--ac)}
+#toast{position:fixed;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom) + 84px);max-width:524px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;z-index:5}
+#toast[hidden]{display:none}
+#toast button{background:none;border:0;color:inherit;text-decoration:underline;min-height:44px;margin:-10px 0;padding:0 4px;white-space:nowrap}
+body.study #toast{bottom:calc(env(safe-area-inset-bottom) + 106px)}
+#zoom{position:fixed;inset:0;background:#000;overflow:auto;z-index:9;padding:calc(env(safe-area-inset-top) + 60px) 0 env(safe-area-inset-bottom)}
+#zoom[hidden]{display:none}
+#zoom img{display:block;width:100%}
+#zoom img.x{width:240%;max-width:none}
+#zoom button{position:fixed;right:14px;top:calc(env(safe-area-inset-top) + 8px);background:#222;color:#fff;border-color:#666}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<nav>
+<button data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="13" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-3M6.5 14l2.2 2.2L12.8 12"/></svg>復習</button>
+<button data-v="add"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg>追加</button>
+<button data-v="list"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>一覧</button>
+<button data-v="set"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>設定</button>
+</nav>
+<div id="toast" role="status" hidden></div>
+<div id="zoom" hidden></div>
+<script>
+const SEED=[
+["古文","「ひとかたならず」の意味は？","一通りでない、並々でない","「一方（ひとかた）＝ひととおり」の打消し"],
+["古文","「ゆゆし」の意味を3つ","恐ろしい（不吉だ）／立派だ／はなはだしい","良くも悪くも「程度がただごとでない」"],
+["古文","「本（もと）より」の意味は？","もともと、もとから",""],
+["化学","Mg²⁺ に CO₃²⁻、SO₄²⁻ を加えると、それぞれどうなる？","CO₃²⁻ → 沈殿（MgCO₃）<br>SO₄²⁻ → 沈殿しない（MgSO₄は水に溶ける）","Ca²⁺・Ba²⁺の硫酸塩は沈殿する（CaSO₄は少し溶ける）"],
+["化学","Mg²⁺ に NaOH を加えると？ Mg(OH)₂ の塩基の強さは？","Mg(OH)₂ が沈殿する。2族だが弱塩基",""],
+["化学","墨汁に にかわ を加えるのはなぜ？","疎水コロイドである炭素の微粒子に対して、親水コロイドのにかわが保護コロイドとしてはたらくから",""],
+["化学","リチウムイオン電池の電解質の溶媒に、水でなく有機溶媒を使うのはなぜ？ 欠点は？","起電力が3Vを超えて高く、水だと電気分解されるから<br>欠点：有機溶媒は引火する",""],
+["化学","食品の包装に窒素を充填するのはなぜ？","油などの酸化を防ぐため","N₂は三重結合をもち反応しにくい"],
+["化学","窒素の実験室的製法を反応式で","亜硝酸アンモニウムを加熱<br>NH₄NO₂ → N₂ + 2H₂O",""],
+["化学","「カリウム塩」で水溶液が塩基性になり得るのは、どんな酸との塩？ CH₃COO⁻で理由も説明","弱酸との塩<br>CH₃COO⁻ + H₂O ⇄ CH₃COOH + OH⁻","弱酸は分子の状態が安定なので、水から H⁺ をうばい OH⁻ が残る"],
+["化学","アニリンのジアゾ化を反応式で（温度条件も）","C₆H₅NH₂ + NaNO₂ + 2HCl → C₆H₅N₂Cl + NaCl + 2H₂O<br>5℃以下","HCl の係数は 2"],
+["化学","塩化ベンゼンジアゾニウムの水溶液が温まるとどうなる？","分解して、フェノールと窒素 N₂（と HCl）になる","だから5℃以下で反応させる"],
+["化学","塩化ベンゼンジアゾニウム＋ナトリウムフェノキシドの反応名と生成物は？","ジアゾカップリング<br>p-ヒドロキシアゾベンゼン（p-フェニルアゾフェノール）<br>C₆H₅−N=N−C₆H₄−OH","アゾ基は二重結合 −N=N−（ジアゾニウムイオンは N≡N）"],
+["物理","相対速度（自分から見た相手の速度）の式は？","v相対 ＝ v相手 − v自分<br>向きがあるのでベクトルの引き算",""],
+["物理","たるんだ糸がピンと張る瞬間、運動量はどう考える？","張るまで糸の力は0。張った瞬間は撃力がはたらくので、重力などの外力は無視して運動量を考える","撃力は非常に大きく短時間なので、重力の力積は無視できる"],
+["物理","0 ≦ e < 1 の衝突で、運動エネルギーの和はどうなる？","必ず減少する",""],
+["物理","完全非弾性衝突とは？ e の値は？","衝突後に一体となる衝突。e = 0","衝突でなくても、撃力のあと速度が等しくなる運動は e=0 とみなせる"],
+["物理","e = 0 の衝突で運動エネルギーが減るのはなぜ？","変形に使われた（たくわえられた）エネルギーが、運動エネルギーに戻らないから",""],
+["物理","I−t グラフの面積は何を表す？ その理由は？","コンデンサーに出入りした電気量 Q<br>A ＝ C/s なので、電流×時間 ＝ 電気量",""],
+["物理","抵抗を通して放電するとき、I−t グラフは V−t グラフからどう作れる？","定数倍（1/R倍）する。I = V/R","いつでも使えるわけではない（抵抗が一定のとき）"]];
+
+/* ---------- 小道具 ---------- */
+const $=s=>document.querySelector(s);
+const on=(s,f)=>{const e=$(s);if(e)e.onclick=f};
+const all=(s,f)=>document.querySelectorAll(s).forEach(e=>e.onclick=()=>f(e));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nl=s=>String(s??'').replace(/<br\s*\/?>/gi,'\n');
+const txt=s=>esc(nl(s));
+const fold=s=>nl(s).normalize('NFKC').toLowerCase(); /* 「Mg2+」で「Mg²⁺」も見つかる */
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>fmt(new Date());
+const add=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return fmt(d)};
+const diff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const when=n=>n<=0?'今日':n===1?'明日':n+'日後';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const isDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(new Date(s+'T12:00'));
+/* img は「写真があるか」だけ。写真の本体は別に保存する */
+const mk=(s,q,a,w)=>({id:uid(),s,q,a,w:w||'',img:false,side:'a',stage:0,due:null,seen:false,miss:0});
+
+let toastT;
+function toast(msg,label,fn){
+  const t=$('#toast');clearTimeout(toastT);
+  t.innerHTML=`<span>${esc(msg)}</span>${label?`<button>${esc(label)}</button>`:''}`;t.hidden=false;
+  if(label)t.querySelector('button').onclick=()=>{t.hidden=true;fn()};
+  toastT=setTimeout(()=>t.hidden=true,label?6000:2600);
+}
+
+/* ---------- 保存（前の版と同じ場所を使うので、データはそのまま引き継がれる） ---------- */
+let db,S;
+const idb=r=>new Promise((ok,ng)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});
+async function openDb(){
+  const r=indexedDB.open('fukushu',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');
+  db=await idb(r);db.onclose=()=>db=null;
+}
+/* f(store) を1つの処理としてまとめて書く。途中で失敗したら全部なかったことになる */
+async function write(f){
+  const go=()=>new Promise((ok,ng)=>{const t=db.transaction('s','readwrite');t.oncomplete=()=>ok();t.onerror=t.onabort=()=>ng(t.error);f(t.objectStore('s'))});
+  if(!db)await openDb();
+  try{await go()}catch(e){if(e?.name==='QuotaExceededError')throw e;await openDb();await go()} /* iPhoneが接続を切っていたらつなぎ直す */
+}
+async function read(k){
+  const go=()=>idb(db.transaction('s').objectStore('s').get(k));
+  if(!db)await openDb();
+  try{return await go()}catch{await openDb();return go()}
+}
+const save=(also)=>write(o=>{o.put(S,'state');also?.(o)}).then(()=>true,()=>{alert('保存できませんでした。iPhoneの空き容量を確認してください。');return false});
+const getImg=id=>read('img:'+id);
+async function load(){
+  await openDb();
+  S=await read('state');
+  if(!S){S={exam:'2027-01-16',limit:10,cards:SEED.map(x=>mk(...x)),log:{}};await save()}
+  const old=S.cards.filter(c=>typeof c.img==='string');
+  if(old.length){ /* 前の版は写真がカードの中に入っていたので、外へ移す */
+    const pics=old.filter(c=>c.img).map(c=>[c.id,c.img]);
+    const moved={...S,cards:S.cards.map(c=>typeof c.img==='string'?{...c,img:!!c.img,side:'a'}:c)};
+    await write(o=>{pics.forEach(([id,d])=>o.put(d,'img:'+id));o.put(moved,'state')});
+    S=moved;
+  }
+  S.examName??='共通テスト';
+  navigator.storage?.persist?.().catch(()=>{});
+}
+
+/* ---------- 復習の予定 ----------
+   思い出せたら間隔を広げる。試験が近いほど、残り日数の約3割までに詰める */
+function interval(stage){
+  let n=[1,1,3,7,14,30,60][Math.min(stage,6)];
+  const left=diff(today(),S.exam);
+  if(left>0){n=Math.min(n,Math.max(1,Math.ceil(left*.3)));n=Math.min(n,Math.max(1,left-1))}
+  return n;
+}
+const log=()=>S.log[today()]??={n:0,new:0};
+const weak=c=>c.miss>0&&c.stage<3;
+const isDue=c=>!c.seen||c.due<=today();
+function plan(){
+  const t=today(),eve=diff(t,S.exam)===1,l=log();
+  const rev=S.cards.filter(c=>c.seen&&(c.due<=t||(eve&&c.last!==t))).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:b.miss-a.miss);
+  const nw=mix(S.cards.filter(c=>!c.seen)).slice(0,Math.max(0,S.limit+(l.plus||0)-l.new));
+  return {rev,nw};
+}
+/* 科目を交互に出す（交互学習） */
+function mix(list){
+  const g={};list.forEach(c=>(g[c.s]??=[]).push(c));
+  const gs=Object.values(g),out=[];
+  while(gs.some(x=>x.length))gs.forEach(x=>x.length&&out.push(x.shift()));
+  return out;
+}
+
+/* ---------- 学習 ---------- */
+let view='home',queue=[],cur=null,open=false,hist=[],tally={ok:0,ng:0},total=0;
+/* due=本番の復習 / early=予定日より前の自主練 / retry=忘れたカードの再挑戦 */
+const modeOf=x=>x.retry?'retry':isDue(x.c)?'due':'early';
+function start(cards){
+  if(!cards.length)return;
+  queue=cards.map(c=>({c}));total=queue.length;hist=[];tally={ok:0,ng:0};next();
+}
+function practice(cards){ /* 苦手・段階の低いものから20枚 */
+  start(mix([...cards].sort((a,b)=>weak(b)-weak(a)||a.stage-b.stage||b.miss-a.miss).slice(0,20)));
+}
+function next(){cur=queue.shift()||null;open=false;view=cur?'study':'done';render()}
+function after(c,mode,r){ /* 評価したあとのカードの状態 */
+  const t=today();
+  if(r===0)return{stage:0,due:add(t,1),miss:c.miss+(mode==='retry'?0:1)};
+  if(mode!=='due')return{};
+  if(r===1)return{due:add(t,Math.max(1,Math.floor(interval(c.stage)/2)))};
+  return{stage:c.stage+1,due:add(t,interval(c.stage+1))};
+}
+function rate(r){
+  const c=cur.c,l=log(),mode=modeOf(cur),day=today();
+  hist.push({c,was:{stage:c.stage,due:c.due,seen:c.seen,miss:c.miss,last:c.last},day,l:{...l},queue:[...queue],cur,tally:{...tally}});
+  l.n++;if(!c.seen)l.new++;
+  Object.assign(c,after(c,mode,r),{seen:true,last:day});
+  if(mode!=='retry')tally[r?'ok':'ng']++;
+  if(r===0)queue.splice(Math.min(3,queue.length),0,{c,retry:true});
+  save();next();
+}
+function undo(){
+  const h=hist.pop();if(!h)return;
+  Object.assign(h.c,h.was); /* 予定だけ戻す。途中で直した文章は残す */
+  S.log[h.day]=h.l;queue=h.queue;cur=h.cur;tally=h.tally;open=true;view='study';save();render();
+}
+async function photo(box,id){
+  const d=await getImg(id).catch(()=>null);
+  if(!box?.isConnected)return;
+  if(!d){box.textContent='写真を読み込めませんでした';return}
+  box.innerHTML='<img alt="ノートの写真（タップで拡大）">';box.firstChild.src=d;
+  box.onclick=()=>{const z=$('#zoom');z.innerHTML='<img alt="ノートの写真"><button>閉じる</button>';z.firstChild.src=d;z.hidden=false;
+    z.firstChild.onclick=e=>e.target.classList.toggle('x');z.lastChild.onclick=()=>{z.hidden=true;z.innerHTML=''}};
+}
+
+/* ---------- 画面 ---------- */
+const V={};
+let lastKey='';
+function render(){
+  document.body.classList.toggle('study',view==='study');
+  const tab={study:'home',done:'home',edit:'list'}[view]||view;
+  document.querySelectorAll('nav button').forEach(b=>{const o=b.dataset.v===tab;b.classList.toggle('on',o);o?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+  V[view]($('#m'));
+  const key=view+(view==='study'?cur.c.id+hist.length:'');
+  if(key!==lastKey)scrollTo(0,0); /* 答えを開いたときは画面を動かさない */
+  lastKey=key;
+}
+const go=v=>{view=v;render()};
+const subjects=()=>[...new Set(S.cards.map(c=>c.s))];
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+
+V.home=m=>{
+  const p=plan(),n=p.rev.length+p.nw.length,left=diff(today(),S.exam),l=log();
+  let streak=0,d=today();if(!S.log[d]?.n)d=add(d,-1);while(S.log[d]?.n){streak++;d=add(d,-1)}
+  const unseen=S.cards.filter(c=>!c.seen).length,wk=S.cards.filter(weak);
+  const need=left>0?Math.ceil(unseen/Math.max(1,left-3)):0; /* 最後の3日は復習にあてる */
+  const mine=S.cards.length>=SEED.length+10,since=S.backup?diff(S.backup,today()):99;
+  m.innerHTML=`<div class="top">${left>0?`<span>${esc(S.examName)}まで</span><b>あと${left}日</b>`:left===0?`<b>今日は${esc(S.examName)}</b>`:`<span class="sub">試験日を過ぎています。設定で次の試験日を入れられます。</span>`}</div>
+  ${ios&&!standalone?`<div class="note"><b>先にホーム画面へ追加してください。</b><br>共有ボタン →「ホーム画面に追加」。Safariで入れたカードは、ホーム画面のアプリには移りません。</div>`:''}
+  <div class="deck"><div>
+    <div class="sub">${n?'今日の分':S.cards.length?'今日の分は終わりました':'カードがまだありません'}</div>
+    <div class="big">${n}<span>枚</span></div>
+    <div class="sub">復習 ${p.rev.length}枚・新しいカード ${p.nw.length}枚</div>
+    ${n?'<button class="pri wide" id="go">はじめる</button>':unseen?`<button class="wide" id="more">新しいカードをあと${Math.min(5,unseen)}枚やる</button>`:''}
+  </div></div>
+  ${need>S.limit?`<div class="note">1日${S.limit}枚のままだと、試験前に出てこないカードが残ります。<br><button class="link" id="pace">新しいカードを1日${need}枚にする</button></div>`:''}
+  ${mine&&since>=14?`<div class="note">${S.backup?`前のバックアップから${since}日たちました。`:'まだバックアップがありません。'}<br><button class="link" id="bk">設定でバックアップする</button></div>`:''}
+  ${wk.length?`<button class="wide" id="wk" style="margin-bottom:12px">苦手だけ練習する（${Math.min(20,wk.length)}枚）</button>`:''}
+  ${S.cards.length?`<h2>科目ごとに練習する</h2>${subjects().map(s=>{const cs=S.cards.filter(c=>c.s===s),ok=cs.filter(c=>c.stage>=3).length,mid=cs.filter(c=>c.seen&&c.stage<3).length;
+    return `<button class="subj" data-s="${esc(s)}"><span><b>${esc(s)}</b><span class="sub">定着 ${ok} / ${cs.length}枚</span></span><span class="bar"><i style="width:${ok/cs.length*100}%"></i><i style="width:${mid/cs.length*100}%"></i></span></button>`}).join('')}`:''}
+  <p class="sub" style="margin-top:18px">${streak?`${streak}日つづいています。`:''}${l.n?`今日は${l.n}回答えました。`:''}<br>答えを見る前に、声に出すか紙に書いて思い出すと残りやすくなります。</p>`;
+  on('#go',()=>start(mix([...p.rev,...p.nw])));
+  on('#more',()=>{l.plus=Math.max(0,l.new-S.limit)+5;save();start(plan().nw)});
+  on('#pace',()=>{S.limit=need;save();render()});
+  on('#bk',()=>go('set'));
+  on('#wk',()=>practice(wk));
+  all('[data-s]',b=>practice(S.cards.filter(c=>c.s===b.dataset.s)));
+};
+
+V.study=m=>{
+  const c=cur.c,mode=modeOf(cur),q=c.img&&c.side==='q',d1=Math.max(1,Math.floor(interval(c.stage)/2)),seenN=tally.ok+tally.ng;
+  m.innerHTML=`<div class="head"><button id="quit" aria-label="中断してホームへ">やめる</button><div class="bar" role="img" aria-label="${total}枚中${seenN}枚"><i style="width:${seenN/total*100}%"></i></div>
+    ${hist.length?'<button id="un">戻す</button>':`<span class="sub">${total}枚</span>`}</div>
+  <div class="card" id="card"><div class="sub">${esc(c.s)}${mode==='retry'?'・もう一度':mode==='early'?'・練習':c.seen?'':'・新しいカード'}</div>
+    <div class="q txt">${txt(c.q)}</div>${q?'<button class="ph">…</button>':''}
+    ${open?`<div class="a txt" id="ans">${txt(c.a)}</div>${c.img&&!q?'<button class="ph">…</button>':''}${c.w?`<div class="why txt">${txt(c.w)}</div>`:''}<button class="link" id="fix" style="margin-top:10px">このカードを直す</button>`:''}</div>
+  <div class="act"><div>${!open?'<button class="pri" id="show">答えを見る<small>先に思い出してから</small></button>'
+    :mode==='retry'?'<button data-r="0">まだ<small>もう一度出す</small></button><button data-r="2" class="pri">言えた<small>明日また確認</small></button>'
+    :`<button data-r="0">忘れた<small>このあともう一度</small></button><button data-r="1">あやしい<small>${mode==='due'?when(d1):'予定はそのまま'}</small></button><button data-r="2" class="pri">言えた<small>${mode==='due'?when(interval(c.stage+1)):'予定はそのまま'}</small></button>`}</div></div>`;
+  if(c.img&&(q||open))photo(m.querySelector('.ph'),c.id);
+  on('#show',()=>{open=true;render()});
+  on('#quit',()=>{if(hist.length)toast('ここまでの分は保存しました');go('home')});
+  on('#un',undo);
+  on('#fix',()=>{editId=c.id;back='study';go('edit')});
+  all('[data-r]',b=>rate(+b.dataset.r));
+};
+
+V.done=m=>{
+  const t1=add(today(),1),tm=S.cards.filter(c=>c.seen&&c.due<=t1).length;
+  m.innerHTML=`<div class="deck" style="margin-top:20px"><div><h1>おつかれさま！</h1>
+    <p>${tally.ok+tally.ng}枚のうち、${tally.ok}枚を思い出せました。${tally.ng?`<br>忘れた${tally.ng}枚は、明日また出ます。`:''}</p>
+    <p class="sub" style="margin-top:10px">明日の復習は${tm}枚です。</p>
+    <button class="pri wide" id="hm">ホームへ</button>${hist.length?'<button class="link" id="un">最後の1枚を答え直す</button>':''}</div></div>`;
+  on('#hm',()=>go('home'));on('#un',undo);
+};
+
+/* ---------- 追加・編集 ---------- */
+let editId=null,back='list',tab='one',draft={},bulk='';
+async function shrink(f){
+  const u=URL.createObjectURL(f);
+  try{const i=new Image();i.src=u;await i.decode();
+    const k=Math.min(1,1600/Math.max(i.width,i.height)),v=document.createElement('canvas');v.width=Math.round(i.width*k);v.height=Math.round(i.height*k);
+    v.getContext('2d').drawImage(i,0,0,v.width,v.height);return v.toDataURL('image/jpeg',.78)}
+  finally{URL.revokeObjectURL(u)}
+}
+/* d の中身を入力欄と同期する。タブを移っても書きかけは消えない */
+function form(d){return `<div class="box">
+  <label>科目<input id="s" list="sl" autocomplete="off" value="${esc(d.s)}"></label><datalist id="sl">${subjects().map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+  <label>問題 <em>間違えたことを質問の形で</em><textarea id="q">${txt(d.q)}</textarea></label>
+  <label>答え<textarea id="a">${txt(d.a)}</textarea></label>
+  <label>ポイント <em>なぜそうなるか（なくてもOK）</em><textarea id="w">${txt(d.w)}</textarea></label>
+  <label>ノートの写真 <em>なくてもOK</em><input type="file" id="f" accept="image/*"></label><div id="pv"></div>
+  <button class="pri wide" id="ok">${editId?'保存する':'追加する'}</button></div>`}
+function bindForm(d,done){
+  const pv=()=>{$('#pv').innerHTML=d.pic?`<img alt="選んだ写真" style="margin-top:10px"><label><input type="checkbox" id="side" ${d.side==='q'?'checked':''}>写真を問題のほうに出す</label><button class="link" id="rm">写真を外す</button>`:'';
+    if(!d.pic)return;$('#pv img').src=d.pic;$('#side').onchange=e=>d.side=e.target.checked?'q':'a';on('#rm',()=>{d.pic='';$('#f').value='';pv()})};
+  pv();
+  ['s','q','a','w'].forEach(k=>$('#'+k).oninput=e=>d[k]=e.target.value);
+  $('#f').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{d.pic=await shrink(f);if($('#pv'))pv()}catch{toast('この写真は読み込めませんでした')}};
+  on('#ok',()=>{const t=k=>nl(d[k]).trim(),side=d.pic&&d.side==='q'?'q':'a';
+    if(!t('q'))return toast('問題を入れてください');
+    if(!t('a')&&!(d.pic&&side==='a'))return toast('答えか、答え側に出す写真を入れてください');
+    done({s:t('s')||'その他',q:t('q'),a:t('a'),w:t('w'),img:!!d.pic,side},d.pic)});
+}
+const ASK=()=>`添付の写真（ノートや、間違えた問題）から、${S.examName}の直前に復習するフラッシュカードを作ってください。
+
+【進め方】
+1. まず写真を読み、内容の誤りと、読めない・自信がない箇所を箇条書きで教えてください。なければ「なし」と書いてください。
+2. 誤りは正しい内容に直してカードにしてください。読めない箇所は推測で埋めず、カードにしないでください。
+3. 写真にない知識でカードを増やさないでください。理解を助ける補足は「ポイント」に書いてください。
+
+【選び方】
+・写真1枚につき10枚まで。試験で問われやすいもの、間違えやすいものを優先
+・間違えた問題の写真なら、その問題の答えではなく、解くのに足りなかった知識や考え方をカードにする
+
+【問題と答えの書き方】
+・1枚に知識は1つ。答えが3つ以上並ぶときは、カードを分ける
+・問題文だけを読んで、答えが1つに決まるようにする。「このとき」「上の図で」のように写真を見ないとわからない書き方はしない
+・答えは、声に出して5秒ほどで言える長さにする
+・用語の意味だけでなく、「なぜ？」「AとBの違いは？」「どんなときに使う？」も混ぜる
+・問題文の中に答えやヒントを入れない
+・ポイントには、理由、覚え方、間違えやすい点のどれかを1文で書く。なければ空にする
+
+【出力の形】
+・カードは全部まとめて1つのコードブロックに入れ、1行に1枚、次の順で書く
+科目｜問題｜答え｜ポイント
+・区切りは全角の｜。問題や答えの文中には全角の｜を使わない。カードの途中で改行したいときは<br>と書く
+・見出しの行、番号、太字、LaTeXは使わない。式は Mg²⁺、H₂O、v²、√2、1/2 のように普通の文字で書く
+${subjects().length?`・科目名は、次に当てはまるものがあれば同じ表記にする：${subjects().join('、')}\n`:''}
+【例】
+悪い例：化学｜コロイドについて説明せよ｜（長い説明）｜
+良い例：化学｜墨汁ににかわを加えるのはなぜ？｜にかわが保護コロイドとしてはたらき、炭素の粒子が沈みにくくなるから｜炭素は疎水コロイド、にかわは親水コロイド
+
+最後に、答えが正しいか、問題文だけで答えられるかを1枚ずつ見直してから出力してください。`;
+function parse(t){
+  const have=new Set(S.cards.map(c=>fold(c.q))),r={ok:[],dup:0,ng:[]};
+  t.split('\n').forEach(line=>{
+    line=line.trim();if(!line||/^`{3}/.test(line)||/^[|｜:\-\s]+$/.test(line))return;
+    const p=(line[0]==='|'?line.replace(/^\|\s*|\s*\|$/g,''):line).split(/[｜\t]|\s\|\s/).map(x=>x.trim());
+    if(p[0]==='科目'&&p[1]==='問題')return;
+    if(p.length<3||!p[1]||!p[2])return r.ng.push(line);
+    const k=fold(p[1]);if(have.has(k))return r.dup++;
+    have.add(k);r.ok.push([p[0]||'その他',p[1],p[2],p.slice(3).join('｜')]);
+  });return r;
+}
+V.add=m=>{
+  editId=null;
+  m.innerHTML=`<h1>カードを追加</h1><div class="seg"><button data-t="one" class="${tab==='one'?'on':''}" aria-pressed="${tab==='one'}">1枚ずつ</button><button data-t="many" class="${tab==='many'?'on':''}" aria-pressed="${tab==='many'}">ノートからまとめて</button></div>
+  ${tab==='one'?form(draft):`<div class="box"><ol><li>下のボタンで依頼文をコピー</li><li>Claudeのチャットに、ノートの写真と一緒に送る</li><li>返ってきたカードをコピーして、下に貼る</li></ol>
+    <button class="wide" id="cp">依頼文をコピー</button>
+    <label>返ってきたカード<textarea id="bulk" style="min-height:130px" placeholder="科目｜問題｜答え｜ポイント">${esc(bulk)}</textarea></label><div id="res"></div></div>`}`;
+  all('[data-t]',b=>{tab=b.dataset.t;render()});
+  if(tab==='one')return bindForm(draft,async(o,pic)=>{
+    const c=Object.assign(mk(),o);S.cards.push(c);
+    if(!await save(pic?st=>st.put(pic,'img:'+c.id):null)){S.cards=S.cards.filter(x=>x!==c);return}
+    draft={s:o.s};toast('追加しました');if(view==='add'){render();scrollTo(0,0)}});
+  on('#cp',()=>navigator.clipboard.writeText(ASK()).then(()=>toast('依頼文をコピーしました'),()=>toast('コピーできませんでした')));
+  const show=()=>{const r=parse(bulk);
+    $('#res').innerHTML=!bulk.trim()?'':`${r.dup?`<p class="sub" style="margin-top:10px">同じ問題がすでにある${r.dup}枚は飛ばします。</p>`:''}
+      ${r.ng.length?`<p class="ng" style="margin-top:10px;font-size:14px">カードとして読めない行が${r.ng.length}行あります（追加されません）</p>${r.ng.slice(0,5).map(x=>`<div class="prev">${esc(x.slice(0,60))}</div>`).join('')}`:''}
+      <button class="pri wide" id="imp" ${r.ok.length?'':'disabled'}>${r.ok.length}枚を追加する</button>
+      <div style="margin-top:12px">${r.ok.map(x=>`<div class="prev txt"><span class="sub">${esc(x[0])}</span>\n<b>${txt(x[1])}</b>\n${txt(x[2])}</div>`).join('')}</div>`;
+    on('#imp',async()=>{const cs=r.ok.map(x=>mk(...x));S.cards.push(...cs);
+      if(!await save()){S.cards=S.cards.filter(c=>!cs.includes(c));return}
+      bulk='';render();toast(cs.length+'枚追加しました')})};
+  $('#bulk').oninput=e=>{bulk=e.target.value;show()};show();
+};
+V.edit=async m=>{
+  const c=S.cards.find(x=>x.id===editId);if(!c)return go('list');
+  m.innerHTML='';
+  const pic=c.img?await getImg(c.id).catch(()=>null):'';
+  if(view!=='edit'||editId!==c.id)return;
+  if(c.img&&!pic)toast('写真を読み込めませんでした');
+  const d={...c,pic:pic||''},ret=()=>go(back);
+  m.innerHTML=`<h1>カードを直す</h1>${form(d)}<div class="two"><button id="cx">やめる</button><button id="del" class="ng">削除する</button></div>`;
+  bindForm(d,async(o,p)=>{const was={...c};
+    if(c.img&&!pic&&!p){o.img=true;o.side=c.side} /* 読めなかった写真を消してしまわない */
+    Object.assign(c,o);
+    if(!await save(p!==pic?st=>p?st.put(p,'img:'+c.id):c.img||st.delete('img:'+c.id):null)){Object.assign(c,was);return}
+    ret();toast('保存しました')});
+  on('#cx',ret);
+  on('#del',async()=>{const at=S.cards.indexOf(c);S.cards.splice(at,1);
+    if(!await save(st=>st.delete('img:'+c.id))){S.cards.splice(at,0,c);return}
+    if(back==='study'){queue=queue.filter(x=>x.c!==c);hist=[];total=Math.max(1,total-(cur.retry?0:1));next()}else go('list');
+    toast('削除しました','元に戻す',()=>{S.cards.splice(at,0,c);save(pic?st=>st.put(pic,'img:'+c.id):null).then(render)})});
+};
+
+/* ---------- 一覧 ---------- */
+let find='',fs='',fk='';
+V.list=m=>{
+  if(!subjects().includes(fs))fs='';
+  m.innerHTML=`<h1>カード一覧</h1><input id="find" type="search" aria-label="検索" placeholder="問題や答えの言葉で探す" value="${esc(find)}">
+  <div class="two"><select id="fs" aria-label="科目"><option value="">すべての科目</option>${subjects().map(s=>`<option ${s===fs?'selected':''}>${esc(s)}</option>`).join('')}</select>
+  <select id="fk" aria-label="状態">${[['','すべて'],['weak','苦手'],['new','未学習'],['ok','定着']].map(([v,t])=>`<option value="${v}" ${v===fk?'selected':''}>${t}</option>`).join('')}</select></div><div id="ls" style="margin-top:14px"></div>`;
+  const draw=()=>{const k=fold(find.trim()),r=S.cards.filter(c=>(!fs||c.s===fs)&&(!fk||(fk==='weak'?weak(c):fk==='new'?!c.seen:c.stage>=3))&&(!k||fold(c.s+' '+c.q+' '+c.a+' '+c.w).includes(k)));
+    $('#ls').innerHTML=`<div class="sub">${r.length}枚・タップすると直せます</div>`+r.map(c=>`<button class="item" data-e="${c.id}"><span class="sub"><span>${esc(c.s)}${weak(c)?'・苦手':''}${c.img?'・写真':''}</span><span>${c.seen?'次は'+when(diff(today(),c.due)):'未学習'}</span></span><span class="txt">${txt(c.q)}</span></button>`).join('');
+    all('[data-e]',b=>{editId=b.dataset.e;back='list';go('edit')})};
+  $('#find').oninput=e=>{find=e.target.value;draw()};$('#fs').onchange=e=>{fs=e.target.value;draw()};$('#fk').onchange=e=>{fk=e.target.value;draw()};draw();
+};
+
+/* ---------- 設定・バックアップ ---------- */
+async function backupFile(){ /* 写真も含めて1つのファイルに。前の版のバックアップと同じ形 */
+  const cards=[];for(const c of S.cards)cards.push({...c,img:c.img?await getImg(c.id)||'':''});
+  return new File([JSON.stringify({...S,cards})],'fukushu-backup-'+today()+'.json',{type:'application/json'});
+}
+function clean(d){ /* 読み込んだファイルを検査して、[データ, 写真] にする */
+  if(!d||!Array.isArray(d.cards)||!d.log||typeof d.log!=='object')throw 0;
+  const pics={},ids=new Set(),num=(v,x=0)=>Number.isFinite(+v)&&+v>=0?Math.floor(+v):x,str=v=>typeof v==='string'?v:'';
+  const cards=d.cards.filter(c=>c&&str(c.q)).map(c=>{
+    let id=/^\w+$/.test(c.id)?c.id:uid();if(ids.has(id))id=uid();ids.add(id);
+    const img=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(str(c.img));if(img)pics[id]=c.img;
+    const seen=!!c.seen&&isDate(c.due);
+    const o={id,s:str(c.s)||'その他',q:c.q,a:str(c.a),w:str(c.w),img,side:img&&c.side==='q'?'q':'a',stage:seen?num(c.stage):0,due:seen?c.due:null,seen,miss:num(c.miss)};
+    if(isDate(c.last))o.last=c.last;return o});
+  const lg={};for(const k in d.log)if(isDate(k)&&d.log[k])lg[k]={n:num(d.log[k].n),new:num(d.log[k].new),...(d.log[k].plus?{plus:num(d.log[k].plus)}:{})};
+  return[{exam:isDate(d.exam)?d.exam:S.exam,examName:str(d.examName)||'共通テスト',limit:num(d.limit,10),cards,log:lg,...(isDate(d.backup)?{backup:d.backup}:{})},pics];
+}
+V.set=m=>{
+  m.innerHTML=`<h1>設定</h1><div class="box"><label>試験の名前<input id="en" value="${esc(S.examName)}"></label><label>試験日<input type="date" id="exam" value="${S.exam}"></label>
+    <label>新しいカードは1日に何枚まで<input type="number" inputmode="numeric" id="lim" min="0" max="200" value="${S.limit}"></label></div>
+  <h2>バックアップ</h2><div class="box"><p class="sub">カードと記録は、このiPhoneの中だけにあります。機種変更や故障に備えて、ときどき保存してください。${S.backup?`<br>前回：${S.backup.replaceAll('-','/')}`:''}</p>
+    <button class="wide" id="out" disabled>準備中…</button></div>
+  <h2>ファイルを読み込む</h2><div class="box"><p class="sub">バックアップから戻すときや、別のiPhoneで作ったカードをもらうときに使います。</p><input type="file" id="in" accept=".json,application/json" aria-label="バックアップファイル"><div id="ch"></div></div>`;
+  /* 共有画面はタップ直後でないと開けないので、先にファイルを作っておく */
+  let file;const prep=()=>backupFile().then(f=>{file=f;const b=$('#out');if(b){b.disabled=false;b.textContent='バックアップを保存する'}},()=>{const b=$('#out');if(b)b.textContent='準備できませんでした'});prep();
+  $('#en').onchange=e=>{S.examName=e.target.value.trim()||'試験';save();prep()};
+  $('#exam').onchange=e=>{if(!isDate(e.target.value))return;S.exam=e.target.value;const max=add(today(),interval(6));S.cards.forEach(c=>{if(c.due>max)c.due=max});save();prep()};
+  $('#lim').onchange=e=>{S.limit=Math.min(200,Math.max(0,Math.floor(+e.target.value)||0));e.target.value=S.limit;save();prep()};
+  on('#out',async()=>{
+    const fin=()=>{S.backup=today();save();if(view==='set')render();toast('バックアップを書き出しました')};
+    if(navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file]});return fin()}catch(e){if(e.name==='AbortError')return}
+    const a=document.createElement('a'),u=URL.createObjectURL(file);a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4);fin()});
+  $('#in').onchange=async e=>{
+    let d,pics;const f=e.target.files[0];if(!f)return;
+    try{[d,pics]=clean(JSON.parse(await f.text()))}catch{$('#ch').innerHTML='';return toast('このアプリのファイルではないようです')}
+    const have=new Set(S.cards.map(c=>fold(c.q))),fresh=d.cards.filter(c=>!have.has(fold(c.q)));
+    $('#ch').innerHTML=`<p style="margin-top:14px"><b>${d.cards.length}枚</b>のカードが入っています。</p>
+      <button class="wide" id="mg" ${fresh.length?'':'disabled'}>まだ無い${fresh.length}枚だけ追加する</button><p class="sub">今のカードと記録は変わりません。</p>
+      <button class="wide ng" id="rp">全部を置き換える</button><p class="sub">今のカードと記録は消えて、ファイルの内容に戻ります。</p>`;
+    on('#mg',async()=>{const was=S.cards,put=[];
+      const cs=fresh.map(c=>{const n=Object.assign(mk(c.s,c.q,c.a,c.w),{img:c.img,side:c.side});if(c.img)put.push([n.id,pics[c.id]]);return n});
+      S.cards=[...was,...cs];if(!await save(o=>put.forEach(([i,p])=>o.put(p,'img:'+i)))){S.cards=was;return}
+      go('home');toast(cs.length+'枚追加しました')});
+    on('#rp',async()=>{if(!confirm(`今の${S.cards.length}枚と記録を消して、ファイルの${d.cards.length}枚に置き換えます。よろしいですか？`))return;
+      const was=S;S=d;if(!await save(o=>{was.cards.forEach(c=>c.img&&o.delete('img:'+c.id));for(const i in pics)o.put(pics[i],'img:'+i)})){S=was;return}
+      go('home');toast('ファイルの内容に戻しました')});
+  };
+};
+
+all('nav button',b=>{$('#toast').hidden=true;go(b.dataset.v)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&view==='home')render()});
+load().then(render).catch(()=>{$('#m').textContent='データを開けませんでした。プライベートブラウズを解除して、開き直してください。'});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
