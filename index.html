@@ -55,6 +55,17 @@ input[type=checkbox]{display:inline-block;width:22px;height:22px;min-height:0;ma
 .bar i{background:var(--fill)}
 .bar i+i{background:var(--soft)}
 .note{background:var(--tint);border-radius:14px;padding:14px 16px;margin-bottom:22px;font-size:14px}
+/* 優先順位べつの行 */
+.grp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-bottom:8px;padding:12px 16px;font-weight:400}
+.grp i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--tint);color:var(--ac);font-style:normal;font-weight:700;font-size:14px;line-height:26px;text-align:center}
+.grp>span{flex:1;min-width:0;line-height:1.45}
+.grp .sub{display:block;font-size:13px}
+.grp strong{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grp small{font-size:13px;font-weight:400}
+.drill{border:2px solid var(--fill);border-radius:16px;padding:16px 18px;margin-bottom:26px;background:var(--card)}
+.drill b{font-size:18px}
+.hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hist span{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:2px 8px}
 /* 学習中 */
 body.study{padding-bottom:calc(env(safe-area-inset-bottom) + 130px)}
 body.study nav{display:none}
@@ -144,7 +155,15 @@ const when=n=>n<=0?'今日':n===1?'明日':n+'日後';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(new Date(s+'T12:00'));
 /* img は「写真があるか」だけ。写真の本体は別に保存する */
-const mk=(s,q,a,w)=>({id:uid(),s,q,a,w:w||'',img:false,side:'a',stage:0,due:null,seen:false,miss:0});
+const mk=(s,q,a,w)=>({id:uid(),s,q,a,w:w||'',img:false,side:'a',stage:0,due:null,seen:false,miss:0,...rec0(),added:today()});
+/* 記録：n=復習した日数（回目）, t=出した回数（やり直しも含む）, run=続けて言えた日数, h=[日付,結果]の履歴（新しい40回分）, added=追加日 */
+function rec0(){return{n:0,t:0,run:0,h:[]}}
+/* 前の版のカードには記録がないので、段階とまちがいの数から控えめに見積もる（est=見積もり） */
+function up(c){
+  if(!c.added){const d=new Date(parseInt(String(c.id).slice(0,8),36)),f=d>new Date(2025,0,1)&&d<=new Date()?fmt(d):add(today(),-1);c.added=c.last&&c.last<f?c.last:f}
+  if(c.n===undefined){const n=c.seen?Math.max(1,c.stage+c.miss):0;Object.assign(c,rec0(),{n,t:n,run:c.seen?c.stage:0});if(n)c.est=true}
+  return c;
+}
 
 let toastT;
 function toast(msg,label,fn){
@@ -185,26 +204,75 @@ async function load(){
     await write(o=>{pics.forEach(([id,d])=>o.put(d,'img:'+id));o.put(moved,'state')});
     S=moved;
   }
-  S.examName??='共通テスト';
+  S.examName??='共通テスト';S.chunk??=30;S.cards.forEach(up);
   navigator.storage?.persist?.().catch(()=>{});
 }
 
 /* ---------- 復習の予定 ----------
-   思い出せたら間隔を広げる。試験が近いほど、残り日数の約3割までに詰める */
-function interval(stage){
-  let n=[1,1,3,7,14,30,60][Math.min(stage,6)];
+   思い出せたら間隔を広げる。間隔の上限は試験までの残り日数の約3割（一度もまちがえず定着したカードは4割）。
+   何度もまちがえたカードは間隔を短くし、予定より遅れても言えたカードは、そのぶん長くする */
+const ago=d=>{const n=diff(d,today());return n<=0?'今日':n+'日前'};
+const hard=c=>c.miss>=2;
+const ease=c=>c.miss>=3?.5:c.miss===2?.7:1;
+function cap(c){
   const left=diff(today(),S.exam);
-  if(left>0){n=Math.min(n,Math.max(1,Math.ceil(left*.3)));n=Math.min(n,Math.max(1,left-1))}
-  return n;
+  if(left<=3&&c&&c.run>=3&&!hard(c))return 60; /* 3日続けて言えたカードは、最後の3日で一度確かめたら終わり */
+  return left>0?Math.max(1,Math.min(Math.ceil(left*(c&&!c.miss&&c.stage>=3?.4:.3)),left-1)):60;
+}
+function interval(stage,c){
+  const n=[1,1,3,7,14,30,60][Math.min(stage,6)];
+  return Math.min(cap(c),Math.max(1,Math.round(n*(c?ease(c):1))));
+}
+/* 同じ日に集中しないよう、3日以上先のときは前後1日のうち枚数の少ない日にする */
+function level(n,c){
+  if(n<3)return n;
+  const load=k=>{const d=add(today(),k);return S.cards.reduce((s,x)=>s+(x.seen&&x.due===d),0)};
+  let best=n,b=load(n);
+  for(const k of[n-1,n+1]){if(k>cap(c))continue;const v=load(k);if(v<b){b=v;best=k}}
+  return best;
+}
+/* 言えた／あやしい のときの、次の段階と日数 */
+function ahead(c,r){
+  if(r===1)return{stage:c.stage,days:Math.max(1,Math.floor(interval(c.stage,c)/2))};
+  /* 追加した日の「言えた」は書いたばかりだから言えただけかもしれないので、翌日に確かめる */
+  const stage=c.seen?c.stage+1:c.added<today()?2:1;
+  let n=interval(stage,c);
+  if(c.seen&&c.last)n=Math.max(n,Math.min(cap(c),Math.round(diff(c.last,today())*1.5*ease(c))));
+  return{stage,days:level(n,c)};
 }
 const log=()=>S.log[today()]??={n:0,new:0};
 const weak=c=>c.miss>0&&c.stage<3;
 const isDue=c=>!c.seen||c.due<=today();
+/* 前回からの日数が、予定していた間隔の何倍か。大きいほど忘れかけている */
+const late=c=>c.last&&c.due?diff(c.last,today())/Math.max(1,diff(c.last,c.due)):1;
+/* 優先順位べつのグループ（上ほど先にやりたい） */
+const GROUPS=[
+  ['miss','前回まちがえた・あやしかった','いちばん先に',4],
+  ['r2','2回目の復習','忘れやすい時期',3],
+  ['new','今日追加したカード','はじめて思い出す練習',2.5],
+  ['r3','3回目の復習','定着まであと少し',2.2],
+  ['old','まだ出していないカード','前に追加したもの',1.8],
+  ['r4','4回目以降の復習','確認だけ',1]];
+const RANK=Object.fromEntries(GROUPS.map(g=>[g[0],g[3]]));
+const kind=c=>!c.seen?(c.added>=today()?'new':'old'):!c.run?'miss':c.n<=1?'r2':c.n===2?'r3':'r4';
+/* 予定日を大きく過ぎたカードは、下のグループでも順番を上げる */
+const score=c=>RANK[kind(c)]+(c.seen?Math.min(3,Math.max(0,late(c)-1))+Math.min(.5,c.miss*.1):0);
+const byScore=a=>a.map(c=>[score(c),c]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
 function plan(){
-  const t=today(),eve=diff(t,S.exam)===1,l=log();
-  const rev=S.cards.filter(c=>c.seen&&(c.due<=t||(eve&&c.last!==t))).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:b.miss-a.miss);
-  const nw=mix(S.cards.filter(c=>!c.seen)).slice(0,Math.max(0,S.limit+(l.plus||0)-l.new));
-  return {rev,nw};
+  const t=today(),left=diff(t,S.exam),l=log(),shaky=c=>weak(c)||hard(c)||!c.run;
+  /* 前日は不安なカードを予定より早くても出し、当日は不安なカードだけにする */
+  const rev=S.cards.filter(c=>c.seen&&(left===0?c.due<=t&&shaky(c):c.due<=t||(left===1&&c.last!==t&&shaky(c))));
+  const un=S.cards.filter(c=>!c.seen),nw=[...mix(un.filter(c=>kind(c)==='new')),...mix(un.filter(c=>kind(c)==='old'))].slice(0,Math.max(0,S.limit+(l.plus||0)-l.new));
+  return {rev,nw,all:byScore([...rev,...nw]),wait:un.length-nw.length};
+}
+/* 直前特訓：試験の14日前から。2回以上まちがえたカードを、3日続けて言えるまで毎日出す。最後の3日は全部出す */
+const DRILL=14;
+function drill(){
+  const left=diff(today(),S.exam),min=S.cards.some(hard)?2:1;
+  if(left<0||left>DRILL)return null;
+  const all=S.cards.filter(c=>c.seen&&c.miss>=min&&(left<=3||c.run<3));
+  const now=all.filter(c=>!(c.last===today()&&c.lr===2)).sort((a,b)=>b.miss-a.miss||a.run-b.run||(a.last<b.last?-1:a.last>b.last?1:0));
+  return{all,now,min};
 }
 /* 科目を交互に出す（交互学習） */
 function mix(list){
@@ -218,9 +286,12 @@ function mix(list){
 let view='home',queue=[],cur=null,open=false,hist=[],tally={ok:0,ng:0},total=0;
 /* due=本番の復習 / early=予定日より前の自主練 / retry=忘れたカードの再挑戦 */
 const modeOf=x=>x.retry?'retry':isDue(x.c)?'due':'early';
-function start(cards){
+let src=null; /* いま解いているのは all / グループ名 / drill / null（自主練） */
+function pick(k){return k==='drill'?drill()?.now||[]:k?plan().all.filter(c=>k==='all'||kind(c)===k):[]}
+function run(k){start(mix(pick(k).slice(0,S.chunk)),k)} /* 優先順位の高い順に区切って出す */
+function start(cards,k=null){
   if(!cards.length)return;
-  queue=cards.map(c=>({c}));total=queue.length;hist=[];tally={ok:0,ng:0};next();
+  src=k;queue=cards.map(c=>({c}));total=queue.length;hist=[];tally={ok:0,ng:0};next();
 }
 function practice(cards){ /* 苦手・段階の低いものから20枚 */
   start(mix([...cards].sort((a,b)=>weak(b)-weak(a)||a.stage-b.stage||b.miss-a.miss).slice(0,20)));
@@ -228,16 +299,18 @@ function practice(cards){ /* 苦手・段階の低いものから20枚 */
 function next(){cur=queue.shift()||null;open=false;view=cur?'study':'done';render()}
 function after(c,mode,r){ /* 評価したあとのカードの状態 */
   const t=today();
-  if(r===0)return{stage:0,due:add(t,1),miss:c.miss+(mode==='retry'?0:1)};
+  /* 一度定着したカードは覚え直しが早いので、少しだけ先の段階から再開する */
+  if(r===0)return{stage:mode==='retry'?c.stage:c.stage>=3?1:0,due:add(t,1),miss:c.miss+(mode==='retry'?0:1)};
   if(mode!=='due')return{};
-  if(r===1)return{due:add(t,Math.max(1,Math.floor(interval(c.stage)/2)))};
-  return{stage:c.stage+1,due:add(t,interval(c.stage+1))};
+  const a=ahead(c,r);return{stage:a.stage,due:add(t,a.days)};
 }
+const KEEP=['stage','due','seen','miss','last','n','t','run','h','lr'];
 function rate(r){
-  const c=cur.c,l=log(),mode=modeOf(cur),day=today();
-  hist.push({c,was:{stage:c.stage,due:c.due,seen:c.seen,miss:c.miss,last:c.last},day,l:{...l},queue:[...queue],cur,tally:{...tally}});
+  const c=cur.c,l=log(),mode=modeOf(cur),day=today(),fresh=c.last!==day;
+  hist.push({c,was:Object.fromEntries(KEEP.map(k=>[k,c[k]])),day,l:{...l},queue:[...queue],cur,tally:{...tally}});
   l.n++;if(!c.seen)l.new++;
-  Object.assign(c,after(c,mode,r),{seen:true,last:day});
+  Object.assign(c,after(c,mode,r),{seen:true,last:day,lr:r,n:c.n+(fresh?1:0),t:c.t+1,h:[...c.h,[day,r]].slice(-40),
+    run:r<2?0:fresh?c.run+1:c.run});
   if(mode!=='retry')tally[r?'ok':'ng']++;
   if(r===0)queue.splice(Math.min(3,queue.length),0,{c,retry:true});
   save();next();
@@ -273,27 +346,34 @@ const subjects=()=>[...new Set(S.cards.map(c=>c.s))];
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
 
 V.home=m=>{
-  const p=plan(),n=p.rev.length+p.nw.length,left=diff(today(),S.exam),l=log();
+  const p=plan(),n=p.all.length,dr=drill(),left=diff(today(),S.exam),l=log();
   let streak=0,d=today();if(!S.log[d]?.n)d=add(d,-1);while(S.log[d]?.n){streak++;d=add(d,-1)}
   const unseen=S.cards.filter(c=>!c.seen).length,wk=S.cards.filter(weak);
   const need=left>0?Math.ceil(unseen/Math.max(1,left-3)):0; /* 最後の3日は復習にあてる */
   const mine=S.cards.length>=SEED.length+10,since=S.backup?diff(S.backup,today()):99;
   m.innerHTML=`<div class="top">${left>0?`<span>${esc(S.examName)}まで</span><b>あと${left}日</b>`:left===0?`<b>今日は${esc(S.examName)}</b>`:`<span class="sub">試験日を過ぎています。設定で次の試験日を入れられます。</span>`}</div>
   ${ios&&!standalone?`<div class="note"><b>先にホーム画面へ追加してください。</b><br>共有ボタン →「ホーム画面に追加」。Safariで入れたカードは、ホーム画面のアプリには移りません。</div>`:''}
+  ${dr?.all.length?`<div class="drill"><b>直前特訓</b><p class="sub">${dr.min}回以上まちがえたカードだけを、${left<=3?'最後にもう一度確かめます':'3日続けて言えるまで毎日出します'}。</p>
+    ${dr.now.length?`<button class="pri wide" id="dr">${dr.now.length>S.chunk?`まちがいの多い${S.chunk}枚を特訓する`:`${dr.now.length}枚を特訓する`}</button><p class="sub" style="margin-top:8px">残り ${dr.now.length}枚 / 全${dr.all.length}枚</p>`:'<p style="margin-top:8px">今日の特訓は全部言えました。</p>'}</div>`:''}
   <div class="deck"><div>
     <div class="sub">${n?'今日の分':S.cards.length?'今日の分は終わりました':'カードがまだありません'}</div>
     <div class="big">${n}<span>枚</span></div>
     <div class="sub">復習 ${p.rev.length}枚・新しいカード ${p.nw.length}枚</div>
-    ${n?'<button class="pri wide" id="go">はじめる</button>':unseen?`<button class="wide" id="more">新しいカードをあと${Math.min(5,unseen)}枚やる</button>`:''}
+    ${n?`<button class="pri wide" id="go">${n>S.chunk?`優先順位の高い${S.chunk}枚をはじめる`:'はじめる'}</button>`:unseen?`<button class="wide" id="more">新しいカードをあと${Math.min(5,unseen)}枚やる</button>`:''}
   </div></div>
+  ${n?`<h2>優先順位べつ</h2>${GROUPS.map(([k,name,why])=>[k,name,why,p.all.filter(c=>kind(c)===k)]).filter(g=>g[3].length).map(([k,name,why,cs],i)=>{
+    const ds=cs.filter(c=>c.last).map(c=>diff(c.last,today())),lo=Math.min(...ds),hi=Math.max(...ds);
+    return `<button class="grp" data-g="${k}"><i>${i+1}</i><span><b>${name}</b><span class="sub">${ds.length?`前回は${lo===hi?ago(add(today(),-lo)):`${lo}〜${hi}日前`}・`:''}${why}</span></span><strong>${cs.length}<small>枚</small></strong></button>`}).join('')}
+    <p class="sub" style="margin-bottom:22px">時間がない日は、上から順にできるところまでで大丈夫です。残りは明日、順番を上げて出ます。${p.wait?`<br>新しいカードはあと${p.wait}枚あり、1日${S.limit}枚ずつ出ます。`:''}</p>`:''}
   ${need>S.limit?`<div class="note">1日${S.limit}枚のままだと、試験前に出てこないカードが残ります。<br><button class="link" id="pace">新しいカードを1日${need}枚にする</button></div>`:''}
   ${mine&&since>=14?`<div class="note">${S.backup?`前のバックアップから${since}日たちました。`:'まだバックアップがありません。'}<br><button class="link" id="bk">設定でバックアップする</button></div>`:''}
   ${wk.length?`<button class="wide" id="wk" style="margin-bottom:12px">苦手だけ練習する（${Math.min(20,wk.length)}枚）</button>`:''}
+  ${left>DRILL&&S.cards.some(hard)?`<p class="sub">2回以上まちがえたカードは${S.cards.filter(hard).length}枚。試験の${DRILL}日前から「直前特訓」に出ます。</p>`:''}
   ${S.cards.length?`<h2>科目ごとに練習する</h2>${subjects().map(s=>{const cs=S.cards.filter(c=>c.s===s),ok=cs.filter(c=>c.stage>=3).length,mid=cs.filter(c=>c.seen&&c.stage<3).length;
     return `<button class="subj" data-s="${esc(s)}"><span><b>${esc(s)}</b><span class="sub">定着 ${ok} / ${cs.length}枚</span></span><span class="bar"><i style="width:${ok/cs.length*100}%"></i><i style="width:${mid/cs.length*100}%"></i></span></button>`}).join('')}`:''}
   <p class="sub" style="margin-top:18px">${streak?`${streak}日つづいています。`:''}${l.n?`今日は${l.n}回答えました。`:''}<br>答えを見る前に、声に出すか紙に書いて思い出すと残りやすくなります。</p>`;
-  on('#go',()=>start(mix([...p.rev,...p.nw])));
-  on('#more',()=>{l.plus=Math.max(0,l.new-S.limit)+5;save();start(plan().nw)});
+  on('#go',()=>run('all'));on('#dr',()=>run('drill'));all('[data-g]',b=>run(b.dataset.g));
+  on('#more',()=>{l.plus=Math.max(0,l.new-S.limit)+5;save();run('all')});
   on('#pace',()=>{S.limit=need;save();render()});
   on('#bk',()=>go('set'));
   on('#wk',()=>practice(wk));
@@ -301,15 +381,15 @@ V.home=m=>{
 };
 
 V.study=m=>{
-  const c=cur.c,mode=modeOf(cur),q=c.img&&c.side==='q',d1=Math.max(1,Math.floor(interval(c.stage)/2)),seenN=tally.ok+tally.ng;
+  const c=cur.c,mode=modeOf(cur),q=c.img&&c.side==='q',seenN=tally.ok+tally.ng;
   m.innerHTML=`<div class="head"><button id="quit" aria-label="中断してホームへ">やめる</button><div class="bar" role="img" aria-label="${total}枚中${seenN}枚"><i style="width:${seenN/total*100}%"></i></div>
     ${hist.length?'<button id="un">戻す</button>':`<span class="sub">${total}枚</span>`}</div>
-  <div class="card" id="card"><div class="sub">${esc(c.s)}${mode==='retry'?'・もう一度':mode==='early'?'・練習':c.seen?'':'・新しいカード'}</div>
+  <div class="card" id="card"><div class="sub">${esc(c.s)}${mode==='retry'?'・もう一度':!c.seen?'・新しいカード':`・${src==='drill'?'直前特訓':mode==='early'?'練習':`${c.n+1}回目`}${c.last?`・前回は${ago(c.last)}`:''}${c.miss?`・まちがい${c.miss}回`:''}`}</div>
     <div class="q txt">${txt(c.q)}</div>${q?'<button class="ph">…</button>':''}
     ${open?`<div class="a txt" id="ans">${txt(c.a)}</div>${c.img&&!q?'<button class="ph">…</button>':''}${c.w?`<div class="why txt">${txt(c.w)}</div>`:''}<button class="link" id="fix" style="margin-top:10px">このカードを直す</button>`:''}</div>
   <div class="act"><div>${!open?'<button class="pri" id="show">答えを見る<small>先に思い出してから</small></button>'
     :mode==='retry'?'<button data-r="0">まだ<small>もう一度出す</small></button><button data-r="2" class="pri">言えた<small>明日また確認</small></button>'
-    :`<button data-r="0">忘れた<small>このあともう一度</small></button><button data-r="1">あやしい<small>${mode==='due'?when(d1):'予定はそのまま'}</small></button><button data-r="2" class="pri">言えた<small>${mode==='due'?when(interval(c.stage+1)):'予定はそのまま'}</small></button>`}</div></div>`;
+    :`<button data-r="0">忘れた<small>このあともう一度</small></button><button data-r="1">あやしい<small>${mode==='due'?when(ahead(c,1).days):'予定はそのまま'}</small></button><button data-r="2" class="pri">言えた<small>${mode==='due'?when(ahead(c,2).days):'予定はそのまま'}</small></button>`}</div></div>`;
   if(c.img&&(q||open))photo(m.querySelector('.ph'),c.id);
   on('#show',()=>{open=true;render()});
   on('#quit',()=>{if(hist.length)toast('ここまでの分は保存しました');go('home')});
@@ -319,12 +399,13 @@ V.study=m=>{
 };
 
 V.done=m=>{
-  const t1=add(today(),1),tm=S.cards.filter(c=>c.seen&&c.due<=t1).length;
+  const t1=add(today(),1),tm=S.cards.filter(c=>c.seen&&c.due<=t1).length,rest=pick(src).length,name=src==='all'?'今日の分':src==='drill'?'直前特訓':GROUPS.find(g=>g[0]===src)?.[1];
   m.innerHTML=`<div class="deck" style="margin-top:20px"><div><h1>おつかれさま！</h1>
     <p>${tally.ok+tally.ng}枚のうち、${tally.ok}枚を思い出せました。${tally.ng?`<br>忘れた${tally.ng}枚は、明日また出ます。`:''}</p>
-    <p class="sub" style="margin-top:10px">明日の復習は${tm}枚です。</p>
-    <button class="pri wide" id="hm">ホームへ</button>${hist.length?'<button class="link" id="un">最後の1枚を答え直す</button>':''}</div></div>`;
-  on('#hm',()=>go('home'));on('#un',undo);
+    <p class="sub" style="margin-top:10px">${rest?`「${name}」はあと${rest}枚です。`:`明日の復習は${tm}枚です。`}</p>
+    ${rest?`<button class="pri wide" id="nx">つづけて${Math.min(S.chunk,rest)}枚やる</button>`:''}
+    <button class="${rest?'':'pri '}wide" id="hm">ホームへ</button>${hist.length?'<button class="link" id="un">最後の1枚を答え直す</button>':''}</div></div>`;
+  on('#hm',()=>go('home'));on('#nx',()=>run(src));on('#un',undo);
 };
 
 /* ---------- 追加・編集 ---------- */
@@ -427,7 +508,9 @@ V.edit=async m=>{
   if(view!=='edit'||editId!==c.id)return;
   if(c.img&&!pic)toast('写真を読み込めませんでした');
   const d={...c,pic:pic||''},ret=()=>go(back);
-  m.innerHTML=`<h1>カードを直す</h1>${form(d)}<div class="two"><button id="cx">やめる</button><button id="del" class="ng">削除する</button></div>`;
+  m.innerHTML=`<h1>カードを直す</h1>${form(d)}<div class="box"><b>これまでの記録</b>
+    <p class="sub">${c.added.replaceAll('-','/')} に追加${c.seen?`<br>出した回数：${c.est?'約':''}${c.t}回（${c.est?'約':''}${c.n}日）・まちがい${c.miss}回<br>前回：${c.last?ago(c.last):'記録なし'}・次は${when(diff(today(),c.due))}`:'・まだ出していません'}</p>
+    ${c.h.length?`<div class="hist">${c.h.slice(-12).map(([d,x])=>`<span class="${x?'':'ng'}">${+d.slice(5,7)}/${+d.slice(8)} ${['忘れた','あやしい','言えた'][x]}</span>`).join('')}</div>`:''}</div><div class="two"><button id="cx">やめる</button><button id="del" class="ng">削除する</button></div>`;
   bindForm(d,async(o,p)=>{const was={...c};
     if(c.img&&!pic&&!p){o.img=true;o.side=c.side} /* 読めなかった写真を消してしまわない */
     Object.assign(c,o);
@@ -446,9 +529,9 @@ V.list=m=>{
   if(!subjects().includes(fs))fs='';
   m.innerHTML=`<h1>カード一覧</h1><input id="find" type="search" aria-label="検索" placeholder="問題や答えの言葉で探す" value="${esc(find)}">
   <div class="two"><select id="fs" aria-label="科目"><option value="">すべての科目</option>${subjects().map(s=>`<option ${s===fs?'selected':''}>${esc(s)}</option>`).join('')}</select>
-  <select id="fk" aria-label="状態">${[['','すべて'],['weak','苦手'],['new','未学習'],['ok','定着']].map(([v,t])=>`<option value="${v}" ${v===fk?'selected':''}>${t}</option>`).join('')}</select></div><div id="ls" style="margin-top:14px"></div>`;
-  const draw=()=>{const k=fold(find.trim()),r=S.cards.filter(c=>(!fs||c.s===fs)&&(!fk||(fk==='weak'?weak(c):fk==='new'?!c.seen:c.stage>=3))&&(!k||fold(c.s+' '+c.q+' '+c.a+' '+c.w).includes(k)));
-    $('#ls').innerHTML=`<div class="sub">${r.length}枚・タップすると直せます</div>`+r.map(c=>`<button class="item" data-e="${c.id}"><span class="sub"><span>${esc(c.s)}${weak(c)?'・苦手':''}${c.img?'・写真':''}</span><span>${c.seen?'次は'+when(diff(today(),c.due)):'未学習'}</span></span><span class="txt">${txt(c.q)}</span></button>`).join('');
+  <select id="fk" aria-label="状態">${[['','すべて'],['weak','苦手'],['hard','2回以上まちがえた'],['new','未学習'],['ok','定着']].map(([v,t])=>`<option value="${v}" ${v===fk?'selected':''}>${t}</option>`).join('')}</select></div><div id="ls" style="margin-top:14px"></div>`;
+  const draw=()=>{const k=fold(find.trim()),r=S.cards.filter(c=>(!fs||c.s===fs)&&(!fk||(fk==='weak'?weak(c):fk==='hard'?hard(c):fk==='new'?!c.seen:c.stage>=3))&&(!k||fold(c.s+' '+c.q+' '+c.a+' '+c.w).includes(k)));
+    $('#ls').innerHTML=`<div class="sub">${r.length}枚・タップすると直せます</div>`+r.map(c=>`<button class="item" data-e="${c.id}"><span class="sub"><span>${esc(c.s)}${weak(c)?'・苦手':''}${c.img?'・写真':''}${c.seen?`・${c.est?'約':''}${c.t}回`:''}</span><span>${c.seen?`${c.last?`前回は${ago(c.last)}・`:''}次は${when(diff(today(),c.due))}`:'未学習'}</span></span><span class="txt">${txt(c.q)}</span></button>`).join('');
     all('[data-e]',b=>{editId=b.dataset.e;back='list';go('edit')})};
   $('#find').oninput=e=>{find=e.target.value;draw()};$('#fs').onchange=e=>{fs=e.target.value;draw()};$('#fk').onchange=e=>{fk=e.target.value;draw()};draw();
 };
@@ -466,21 +549,31 @@ function clean(d){ /* 読み込んだファイルを検査して、[データ, �
     const img=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(str(c.img));if(img)pics[id]=c.img;
     const seen=!!c.seen&&isDate(c.due);
     const o={id,s:str(c.s)||'その他',q:c.q,a:str(c.a),w:str(c.w),img,side:img&&c.side==='q'?'q':'a',stage:seen?num(c.stage):0,due:seen?c.due:null,seen,miss:num(c.miss)};
-    if(isDate(c.last))o.last=c.last;return o});
+    if(isDate(c.last))o.last=c.last;if(isDate(c.added))o.added=c.added;
+    if(seen&&Number.isFinite(c.n)){Object.assign(o,{n:num(c.n),t:num(c.t),run:num(c.run),h:(Array.isArray(c.h)?c.h:[]).filter(x=>Array.isArray(x)&&isDate(x[0])&&[0,1,2].includes(x[1])).map(x=>[x[0],x[1]]).slice(-40)});
+      if([0,1,2].includes(c.lr))o.lr=c.lr;if(c.est)o.est=true}
+    return up(o)});
   const lg={};for(const k in d.log)if(isDate(k)&&d.log[k])lg[k]={n:num(d.log[k].n),new:num(d.log[k].new),...(d.log[k].plus?{plus:num(d.log[k].plus)}:{})};
-  return[{exam:isDate(d.exam)?d.exam:S.exam,examName:str(d.examName)||'共通テスト',limit:num(d.limit,10),cards,log:lg,...(isDate(d.backup)?{backup:d.backup}:{})},pics];
+  return[{exam:isDate(d.exam)?d.exam:S.exam,examName:str(d.examName)||'共通テスト',limit:num(d.limit,10),chunk:Math.max(5,num(d.chunk,30)),cards,log:lg,...(isDate(d.backup)?{backup:d.backup}:{})},pics];
 }
 V.set=m=>{
   m.innerHTML=`<h1>設定</h1><div class="box"><label>試験の名前<input id="en" value="${esc(S.examName)}"></label><label>試験日<input type="date" id="exam" value="${S.exam}"></label>
-    <label>新しいカードは1日に何枚まで<input type="number" inputmode="numeric" id="lim" min="0" max="200" value="${S.limit}"></label></div>
+    <label>新しいカードは1日に何枚まで<input type="number" inputmode="numeric" id="lim" min="0" max="200" value="${S.limit}"></label>
+    <label>1回に続けて出す枚数 <em>多い日は優先順位の高い順に区切ります</em><input type="number" inputmode="numeric" id="chk" min="5" max="200" value="${S.chunk}"></label></div>
+  <h2>復習のタイミングの決め方</h2><div class="box sub"><p>・言えたら 1日 → 3日 → 7日 → 14日 と間隔を広げます。忘れかけた頃に思い出すと、記憶に残りやすいためです。</p>
+    <p>・間隔は、試験までの残り日数の3〜4割までにします。</p>
+    <p>・何度もまちがえたカードは間隔を短く、遅れて出ても言えたカードは長くします。</p>
+    <p>・3日以上先の予定は、枚数の少ない日へ1日ずらすことがあります。</p>
+    <p>・試験の${DRILL}日前から、2回以上まちがえたカードの「直前特訓」がホームに出ます。</p></div>
   <h2>バックアップ</h2><div class="box"><p class="sub">カードと記録は、このiPhoneの中だけにあります。機種変更や故障に備えて、ときどき保存してください。${S.backup?`<br>前回：${S.backup.replaceAll('-','/')}`:''}</p>
     <button class="wide" id="out" disabled>準備中…</button></div>
   <h2>ファイルを読み込む</h2><div class="box"><p class="sub">バックアップから戻すときや、別のiPhoneで作ったカードをもらうときに使います。</p><input type="file" id="in" accept=".json,application/json" aria-label="バックアップファイル"><div id="ch"></div></div>`;
   /* 共有画面はタップ直後でないと開けないので、先にファイルを作っておく */
   let file;const prep=()=>backupFile().then(f=>{file=f;const b=$('#out');if(b){b.disabled=false;b.textContent='バックアップを保存する'}},()=>{const b=$('#out');if(b)b.textContent='準備できませんでした'});prep();
   $('#en').onchange=e=>{S.examName=e.target.value.trim()||'試験';save();prep()};
-  $('#exam').onchange=e=>{if(!isDate(e.target.value))return;S.exam=e.target.value;const max=add(today(),interval(6));S.cards.forEach(c=>{if(c.due>max)c.due=max});save();prep()};
+  $('#exam').onchange=e=>{if(!isDate(e.target.value))return;S.exam=e.target.value;S.cards.forEach(c=>{const max=add(today(),interval(6,c));if(c.due>max)c.due=max});save();prep()};
   $('#lim').onchange=e=>{S.limit=Math.min(200,Math.max(0,Math.floor(+e.target.value)||0));e.target.value=S.limit;save();prep()};
+  $('#chk').onchange=e=>{S.chunk=Math.min(200,Math.max(5,Math.floor(+e.target.value)||30));e.target.value=S.chunk;save();prep()};
   on('#out',async()=>{
     const fin=()=>{S.backup=today();save();if(view==='set')render();toast('バックアップを書き出しました')};
     if(navigator.canShare?.({files:[file]}))try{await navigator.share({files:[file]});return fin()}catch(e){if(e.name==='AbortError')return}
