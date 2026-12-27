@@ -439,35 +439,62 @@ function bindForm(d,done){
 const ASK=()=>`添付の写真（ノートや、間違えた問題）から、${S.examName}の直前に復習するフラッシュカードを作ってください。
 
 【進め方】
-1. まず写真ごとにコマの数を数えて書き、内容の誤りと、読めない・自信がない箇所を箇条書きで教えてください。なければ「なし」と書いてください。
-2. 誤りは正しい内容に直してカードにしてください。読めない箇所は推測で埋めず、カードにしないでください。
-3. 写真にない知識でカードを増やさないでください。理解を助ける補足は「ポイント」に書いてください。
+1. まず写真ごとに、コマの数と、図のあるコマを書いてください。
+2. 次に、内容の誤り（どのコマの何を、どう直したか）と、読めない・自信がない箇所を箇条書きで教えてください。なければ「なし」と書いてください。
+3. 確認の返事は待たず、続けてカードを作ってください。誤りは正しい内容に直してカードにし、読めない箇所は推測で埋めないでください。誤りかどうか確信がないものは直さず、2に「要確認」と書いてください。
+4. 写真にない知識でカードを増やさないでください。理解を助ける補足は「ポイント」に書いてください。
 
 【枚数】
-・ノートの1コマにつき、カードを必ず1枚作る。枚数を絞ったり、コマを飛ばしたり、2つのコマを1枚にまとめたりしない（読めないコマだけは除き、どのコマかを書く）
+・ノートの1コマにつき、カードを必ず1枚作る。枚数を絞ったり、コマを飛ばしたり、2つのコマを1枚にまとめたりしない（問題か答えが読めずカードにできないコマだけは除き、どのコマかを書く）
 ・1コマに内容がいくつもあるときは、試験で最も問われやすいものを問題にし、残りの大事な内容はポイントに書く
 ・コマのないノートは、1つの話題を1コマと考える
-・間違えた問題の写真なら、その問題の答えではなく、解くのに足りなかった知識や考え方をカードにする
+・間違えた問題の写真なら、その問題の答えではなく、解くのに足りなかった知識や考え方をカードにする。書き込みや選んだ答えからつまずいた所を考え、1つの知識につき1枚にする
+・カードは写真とコマの順に並べる。同じ問題文のカードを2枚作らない（アプリに入れるとき片方が飛ばされるため）
 
 【問題と答えの書き方】
 ・1枚で問うことは1つにしぼる
-・問題文だけを読んで、答えが1つに決まるようにする。「このとき」「上の図で」のように写真を見ないとわからない書き方はしない
+・問題文（問題の側に図を出すときは、問題文とその図）だけで、答えが1つに決まるようにする。「このとき」「上のコマで」のように、元のノートを見ないとわからない書き方はしない
 ・答えは、声に出して5秒ほどで言える長さにする
 ・用語の意味だけでなく、「なぜ？」「AとBの違いは？」「どんなときに使う？」も混ぜる
 ・問題文の中に答えやヒントを入れない
-・ポイントには、理由、覚え方、間違えやすい点や、コマの残りの内容を1〜2文で書く。なければ空にする
+・ポイントには、理由、覚え方、間違えやすい点や、コマの残りの内容を1〜3文で書く。なければ空にする
+・用語や記号は、高校の教科書と${S.examName}の表記に合わせる
+
+【図】
+・コマや問題に図（グラフ、回路図、力の図、装置の図、構造式、地図、表、覚えるための絵など）があれば、そのカードに必ず図も付ける。内容と関係のない飾りの絵は付けない
+・図は1枚のカードに1つ。そのコマの図だけを切り抜き、必要な図が2つ以上あれば1つの画像に並べる
+・写真の図がはっきり読めるなら、切り抜いて使う。見づらい図、書き込みがじゃまな図、誤りのある図は描き直し、軸、記号、数値、向き、線のつながりを元の写真と見比べる。正しく描ける自信がなければ、切り抜きのほうを使う
+・図を見て考えるカードは問題の側に出す。そのとき答えが図に写っていたら、その部分を消す。消せない図や、図そのものが答えになるカードは、答えの側に出す
+・画像は背景を白にし、iPhoneの画面で文字が読める大きさにする（長い辺は1000px前後）
 
 【出力の形】
+共通の決まり
+・見出しの行、番号、太字、LaTeXは使わない。式は Mg²⁺、H₂O、v²、√2、1/2 のように普通の文字で書く
+${subjects().length?`・科目名は、次に当てはまるものがあれば同じ表記にする：${subjects().join('、')}\n`:''}
+A. 図のあるカードが1枚もないとき
 ・カードは全部まとめて1つのコードブロックに入れ、1行に1枚、次の順で書く
 科目｜問題｜答え｜ポイント
 ・区切りは全角の｜。問題や答えの文中には全角の｜を使わない。カードの途中で改行したいときは<br>と書く
-・見出しの行、番号、太字、LaTeXは使わない。式は Mg²⁺、H₂O、v²、√2、1/2 のように普通の文字で書く
-${subjects().length?`・科目名は、次に当てはまるものがあれば同じ表記にする：${subjects().join('、')}\n`:''}
+
+B. 図のあるカードが1枚でもあるとき
+・図のないカードも含めて全部のカードを1つのJSONファイルにし、ダウンロードできるように渡す（コードブロックには書かない）。ファイル名は「カード_科目名.json」のようにする
+・中身は次の形にする
+{"cards":[{"s":"科目","q":"問題","a":"答え","w":"ポイント","img":"data:image/jpeg;base64,…","side":"q"}],"log":{}}
+・img は画像をJPEGにしてbase64で埋め込んだもの（base64の途中に改行を入れない）。図のないカードは "" にする
+・side は、図を問題の側に出すなら "q"、答えの側に出すなら "a"
+・ファイルはプログラムで作り、作ったあとに読み直して、カードの枚数を数え、埋め込んだ図を1枚ずつ目で見て確かめる
+・ファイルを作れない環境なら、Aの形で全部のカードを書き、図を付けるべきカードと、どの写真のどのコマの図かを、その下に箇条書きにする
+
 【例】
 悪い例：化学｜コロイドについて説明せよ｜（長い説明）｜
 良い例：化学｜墨汁ににかわを加えるのはなぜ？｜にかわが保護コロイドとしてはたらき、炭素の粒子が沈みにくくなるから｜炭素は疎水コロイド、にかわは親水コロイド
+図の良い例：問題「図のA→B→C→Aの変化で、気体が外部にした正味の仕事は、図のどこに表れる？」、図はP−Vグラフを問題の側に出す
 
-最後に、カードの枚数がコマの数と合っているか、答えが正しいか、問題文だけで答えられるかを1枚ずつ見直してから出力してください。`;
+出力の前に、次のことを1枚ずつ見直してください。
+・カードの枚数が、コマの数（除いたコマを引いた数）と合っているか
+・答えが正しいか。問題文と問題の側の図だけで答えられるか
+・図のあるコマのカードに、正しい図が付いているか。問題の側の図に答えが写っていないか
+最後に、カードの枚数と、そのうち図つきの枚数を書いてください。`;
 function parse(t){
   const have=new Set(S.cards.map(c=>fold(c.q))),r={ok:[],dup:0,ng:[]};
   t.split('\n').forEach(line=>{
@@ -482,9 +509,10 @@ function parse(t){
 V.add=m=>{
   editId=null;
   m.innerHTML=`<h1>カードを追加</h1><div class="seg"><button data-t="one" class="${tab==='one'?'on':''}" aria-pressed="${tab==='one'}">1枚ずつ</button><button data-t="many" class="${tab==='many'?'on':''}" aria-pressed="${tab==='many'}">ノートからまとめて</button></div>
-  ${tab==='one'?form(draft):`<div class="box"><ol><li>下のボタンで依頼文をコピー</li><li>Claudeのチャットに、ノートの写真と一緒に送る</li><li>返ってきたカードをコピーして、下に貼る</li></ol>
+  ${tab==='one'?form(draft):`<div class="box"><ol><li>下のボタンで依頼文をコピー</li><li>Claudeのチャットに、ノートの写真と一緒に送る</li><li>返ってきたカードを下に入れる<br>文字だけなら、コピーして貼る<br>図つきなら、ファイルを保存して選ぶ</li></ol>
     <button class="wide" id="cp">依頼文をコピー</button>
-    <label>返ってきたカード<textarea id="bulk" style="min-height:130px" placeholder="科目｜問題｜答え｜ポイント">${esc(bulk)}</textarea></label><div id="res"></div></div>`}`;
+    <label>返ってきたカード<textarea id="bulk" style="min-height:130px" placeholder="科目｜問題｜答え｜ポイント">${esc(bulk)}</textarea></label><div id="res"></div>
+    <label>図つきカードのファイル<input type="file" id="jf" accept=".json,application/json"></label><div id="jr"></div></div>`}`;
   all('[data-t]',b=>{tab=b.dataset.t;render()});
   if(tab==='one')return bindForm(draft,async(o,pic)=>{
     const c=Object.assign(mk(),o);S.cards.push(c);
@@ -500,6 +528,14 @@ V.add=m=>{
       if(!await save()){S.cards=S.cards.filter(c=>!cs.includes(c));return}
       bulk='';render();toast(cs.length+'枚追加しました')})};
   $('#bulk').oninput=e=>{bulk=e.target.value;show()};show();
+  $('#jf').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;let d,pics;
+    try{[d,pics]=clean(JSON.parse(await f.text()))}catch{$('#jr').innerHTML='';return toast('このアプリのファイルではないようです')}
+    const cs=notYet(d.cards),dup=d.cards.length-cs.length;if(!$('#jr'))return;
+    $('#jr').innerHTML=`${dup?`<p class="sub" style="margin-top:10px">同じ問題がすでにある${dup}枚は飛ばします。</p>`:''}
+      <button class="pri wide" id="ji" style="margin-top:10px" ${cs.length?'':'disabled'}>${cs.length}枚を追加する（図つき${cs.filter(c=>c.img).length}枚）</button>
+      <div style="margin-top:12px">${cs.map(c=>`<div class="prev"><div class="txt"><span class="sub">${esc(c.s)}${c.img?`・図は${c.side==='q'?'問題':'答え'}の側`:''}</span>\n<b>${txt(c.q)}</b>\n${txt(c.a)}</div>${c.img?`<img alt="カードの図" src="${pics[c.id]}" style="display:block;max-width:100%;border-radius:10px;margin-top:8px">`:''}</div>`).join('')}</div>`;
+    on('#ji',async()=>{if(await addFrom(cs,pics)){render();scrollTo(0,0);toast(cs.length+'枚追加しました')}})};
 };
 V.edit=async m=>{
   const c=S.cards.find(x=>x.id===editId);if(!c)return go('list');
@@ -546,7 +582,7 @@ function clean(d){ /* 読み込んだファイルを検査して、[データ, �
   const pics={},ids=new Set(),num=(v,x=0)=>Number.isFinite(+v)&&+v>=0?Math.floor(+v):x,str=v=>typeof v==='string'?v:'';
   const cards=d.cards.filter(c=>c&&str(c.q)).map(c=>{
     let id=/^\w+$/.test(c.id)?c.id:uid();if(ids.has(id))id=uid();ids.add(id);
-    const img=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(str(c.img));if(img)pics[id]=c.img;
+    const img=/^data:image\/(?:jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(str(c.img));if(img)pics[id]=c.img;
     const seen=!!c.seen&&isDate(c.due);
     const o={id,s:str(c.s)||'その他',q:c.q,a:str(c.a),w:str(c.w),img,side:img&&c.side==='q'?'q':'a',stage:seen?num(c.stage):0,due:seen?c.due:null,seen,miss:num(c.miss)};
     if(isDate(c.last))o.last=c.last;if(isDate(c.added))o.added=c.added;
@@ -555,6 +591,14 @@ function clean(d){ /* 読み込んだファイルを検査して、[データ, �
     return up(o)});
   const lg={};for(const k in d.log)if(isDate(k)&&d.log[k])lg[k]={n:num(d.log[k].n),new:num(d.log[k].new),...(d.log[k].plus?{plus:num(d.log[k].plus)}:{})};
   return[{exam:isDate(d.exam)?d.exam:S.exam,examName:str(d.examName)||'共通テスト',limit:num(d.limit,10),chunk:Math.max(5,num(d.chunk,30)),cards,log:lg,...(isDate(d.backup)?{backup:d.backup}:{})},pics];
+}
+/* 読み込んだファイルのうち、まだ無いカードだけを、記録なしの新しいカードとして足す */
+const notYet=cs=>{const have=new Set(S.cards.map(c=>fold(c.q)));return cs.filter(c=>!have.has(fold(c.q)))};
+async function addFrom(cs,pics){
+  const was=S.cards,put=[];
+  const add=cs.map(c=>{const n=Object.assign(mk(c.s,c.q,c.a,c.w),{img:c.img,side:c.side});if(c.img)put.push([n.id,pics[c.id]]);return n});
+  S.cards=[...was,...add];if(await save(o=>put.forEach(([i,p])=>o.put(p,'img:'+i))))return true;
+  S.cards=was;return false;
 }
 V.set=m=>{
   m.innerHTML=`<h1>設定</h1><div class="box"><label>試験の名前<input id="en" value="${esc(S.examName)}"></label><label>試験日<input type="date" id="exam" value="${S.exam}"></label>
@@ -581,14 +625,11 @@ V.set=m=>{
   $('#in').onchange=async e=>{
     let d,pics;const f=e.target.files[0];if(!f)return;
     try{[d,pics]=clean(JSON.parse(await f.text()))}catch{$('#ch').innerHTML='';return toast('このアプリのファイルではないようです')}
-    const have=new Set(S.cards.map(c=>fold(c.q))),fresh=d.cards.filter(c=>!have.has(fold(c.q)));
+    const fresh=notYet(d.cards);
     $('#ch').innerHTML=`<p style="margin-top:14px"><b>${d.cards.length}枚</b>のカードが入っています。</p>
       <button class="wide" id="mg" ${fresh.length?'':'disabled'}>まだ無い${fresh.length}枚だけ追加する</button><p class="sub">今のカードと記録は変わりません。</p>
       <button class="wide ng" id="rp">全部を置き換える</button><p class="sub">今のカードと記録は消えて、ファイルの内容に戻ります。</p>`;
-    on('#mg',async()=>{const was=S.cards,put=[];
-      const cs=fresh.map(c=>{const n=Object.assign(mk(c.s,c.q,c.a,c.w),{img:c.img,side:c.side});if(c.img)put.push([n.id,pics[c.id]]);return n});
-      S.cards=[...was,...cs];if(!await save(o=>put.forEach(([i,p])=>o.put(p,'img:'+i)))){S.cards=was;return}
-      go('home');toast(cs.length+'枚追加しました')});
+    on('#mg',async()=>{if(await addFrom(fresh,pics)){go('home');toast(fresh.length+'枚追加しました')}});
     on('#rp',async()=>{if(!confirm(`今の${S.cards.length}枚と記録を消して、ファイルの${d.cards.length}枚に置き換えます。よろしいですか？`))return;
       const was=S;S=d;if(!await save(o=>{was.cards.forEach(c=>c.img&&o.delete('img:'+c.id));for(const i in pics)o.put(pics[i],'img:'+i)})){S=was;return}
       go('home');toast('ファイルの内容に戻しました')});
